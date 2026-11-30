@@ -44,4 +44,8 @@ public class StudyMember {
         this.study = study;
         this.role = role;
     }
+
+    public boolean isLeader() {
+        return role == StudyRole.LEADER;
+    }
 }

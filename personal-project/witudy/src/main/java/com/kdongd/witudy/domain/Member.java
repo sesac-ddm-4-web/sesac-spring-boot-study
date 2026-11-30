@@ -20,6 +20,10 @@ public class Member {
     @Column(nullable = false, unique = true, length = 100)
     private String email;
 
+    // BCrypt로 암호화된 값이 저장된다. (BCrypt 결과는 60자)
+    @Column(nullable = false, length = 100)
+    private String password;
+
     @Column(nullable = false, unique = true, length = 10)
     private String nickname;
 
@@ -31,8 +35,9 @@ public class Member {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    public Member(String email, String nickname) {
+    public Member(String email, String password, String nickname) {
         this.email = email;
+        this.password = password;
         this.nickname = nickname;
         this.profile = new Profile();
     }
