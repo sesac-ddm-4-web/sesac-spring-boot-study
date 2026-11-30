@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>witudy - 스터디 모집·모임 관리</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif;
+            background: #f4f5f7;
+            color: #1f2328;
+        }
+        header {
+            background: #1f2328;
+            color: #fff;
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { margin: 0; font-size: 20px; }
+        header .user { font-size: 14px; display: flex; gap: 12px; align-items: center; }
+        main {
+            max-width: 1100px;
+            margin: 24px auto;
+            padding: 0 16px;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+        }
+        .card {
+            background: #fff;
+            border: 1px solid #e1e4e8;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        .card h2 { margin: 0 0 12px; font-size: 16px; }
+        .card h3 { margin: 16px 0 8px; font-size: 14px; }
+        label { display: block; font-size: 13px; margin: 8px 0 4px; color: #57606a; }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        textarea { resize: vertical; min-height: 60px; }
+        button {
+            margin-top: 10px;
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            background: #2f6feb;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        button:hover { opacity: 0.9; }
+        button.secondary { background: #6e7781; }
+        button.danger { background: #cf222e; }
+        button.link { background: none; color: #fff; text-decoration: underline; margin: 0; padding: 0; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+        .tabs button { margin: 0; background: #eaeef2; color: #1f2328; }
+        .tabs button.active { background: #2f6feb; color: #fff; }
+        .hidden { display: none !important; }
+        .study-item {
+            padding: 12px;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+        .study-item:hover { background: #f6f8fa; }
+        .study-item.selected { border-color: #2f6feb; background: #f0f6ff; }
+        .meta { font-size: 13px; color: #57606a; }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-left: 6px;
+        }
+        .badge.open { background: #dafbe1; color: #1a7f37; }
+        .badge.closed { background: #ffebe9; color: #cf222e; }
+        .badge.leader { background: #fff8c5; color: #9a6700; }
+        ul.list { list-style: none; padding: 0; margin: 0; }
+        ul.list li { padding: 8px 0; border-bottom: 1px solid #eaeef2; font-size: 14px; }
+        ul.list li:last-child { border-bottom: none; }
+        .empty { color: #8c959f; font-size: 14px; }
+        #toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 18px;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+            z-index: 10;
+        }
+        #toast.success { background: #1a7f37; }
+        #toast.error { background: #cf222e; }
+        .description { white-space: pre-wrap; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>witudy</h1>
+    <div class="user" id="headerUser"></div>
+</header>
+
+<main>
+    <!-- 왼쪽: 로그인/회원가입, 내 정보, 스터디 개설 -->
+    <section>
+        <div class="card" id="authCard">
+            <div class="tabs">
+                <button id="loginTab" class="active" onclick="showAuthTab('login')">로그인</button>
+                <button id="signupTab" onclick="showAuthTab('signup')">회원가입</button>
+            </div>
+
+            <form id="loginForm" onsubmit="login(event)">
+                <label>이메일</label>
+                <input name="email" type="email" required>
+                <label>비밀번호</label>
+                <input name="password" type="password" required>
+                <button type="submit">로그인</button>
+            </form>
+
+            <form id="signupForm" class="hidden" onsubmit="signup(event)">
+                <label>이메일</label>
+                <input name="email" type="email" maxlength="100" required>
+                <label>비밀번호 (8~20자)</label>
+                <input name="password" type="password" minlength="8" maxlength="20" required>
+                <label>닉네임 (10자 이하)</label>
+                <input name="nickname" maxlength="10" required>
+                <button type="submit">회원가입</button>
+            </form>
+        </div>
+
+        <div class="card hidden" id="myInfoCard">
+            <h2>내 정보</h2>
+            <div class="meta" id="myEmail"></div>
+
+            <form onsubmit="updateNickname(event)">
+                <label>닉네임</label>
+                <input name="nickname" id="myNickname" maxlength="10" required>
+                <button type="submit">닉네임 변경</button>
+            </form>
+
+            <form onsubmit="updateIntroduction(event)">
+                <label>자기소개</label>
+                <textarea name="introduction" id="myIntroduction" maxlength="500"></textarea>
+                <button type="submit">자기소개 저장</button>
+            </form>
+        </div>
+
+        <div class="card hidden" id="createStudyCard">
+            <h2>스터디 개설</h2>
+            <form onsubmit="createStudy(event)">
+                <label>제목</label>
+                <input name="title" maxlength="50" required>
+                <label>설명</label>
+                <textarea name="description" maxlength="1000" required></textarea>
+                <label>정원 (스터디장 포함, 2명 이상)</label>
+                <input name="maxMembers" type="number" min="2" value="4" required>
+                <button type="submit">개설하기</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- 오른쪽: 스터디 목록, 상세 -->
+    <section>
+        <div class="card">
+            <h2>스터디 목록</h2>
+            <div id="studyList"></div>
+        </div>
+
+        <div class="card hidden" id="studyDetailCard">
+            <h2 id="detailTitle"></h2>
+            <div class="meta" id="detailMeta"></div>
+            <p class="description" id="detailDescription"></p>
+
+            <div>
+                <button id="joinButton" class="hidden" onclick="joinStudy()">참여하기</button>
+                <button id="leaveButton" class="danger hidden" onclick="leaveStudy()">탈퇴하기</button>
+            </div>
+
+            <h3>참여자</h3>
+            <ul class="list" id="memberList"></ul>
+
+            <h3>모임 일정</h3>
+            <ul class="list" id="scheduleList"></ul>
+
+            <form id="scheduleForm" class="hidden" onsubmit="createSchedule(event)">
+                <h3>일정 등록 (스터디장 전용)</h3>
+                <label>일정 제목</label>
+                <input name="title" maxlength="50" required>
+                <label>모임 시간</label>
+                <input name="startAt" type="datetime-local" required>
+                <label>장소 (선택)</label>
+                <input name="location" maxlength="100">
+                <button type="submit">일정 등록</button>
+            </form>
+        </div>
+    </section>
+</main>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+    // ===== 상태 =====
+    let me = null;              // 로그인한 회원 정보 (GET /members/me)
+    let selectedStudyId = null; // 상세 화면에 열린 스터디
+
+    // ===== 공통 API 호출 =====
+    // 액세스 토큰을 헤더에 붙여 요청하고, 401이면 리프레시 토큰으로 한 번 재발급 후 다시 요청한다.
+    async function api(method, path, body, retried = false) {
+        const headers = {};
+        if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+        const accessToken = localStorage.getItem('accessToken');
+        if (accessToken) headers['Authorization'] = 'Bearer ' + accessToken;
+
+        const response = await fetch(path, {
+            method,
+            headers,
+            body: body !== undefined ? JSON.stringify(body) : undefined
+        });
+
+        if (response.status === 401 && !retried && localStorage.getItem('refreshToken')) {
+            const reissued = await reissue();
+            if (reissued) return api(method, path, body, true);
+        }
+
+        const text = await response.text();
+        const data = text ? JSON.parse(text) : null;
+
+        if (!response.ok) {
+            throw new Error(data && data.message ? data.message : '요청 실패 (' + response.status + ')');
+        }
+        return data;
+    }
+
+    async function reissue() {
+        const response = await fetch('/auth/reissue', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({refreshToken: localStorage.getItem('refreshToken')})
+        });
+        if (!response.ok) {
+            clearTokens();
+            return false;
+        }
+        saveTokens(await response.json());
+        return true;
+    }
+
+    function saveTokens(tokens) {
+        localStorage.setItem('accessToken', tokens.accessToken);
+        localStorage.setItem('refreshToken', tokens.refreshToken);
+    }
+
+    function clearTokens() {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+        me = null;
+    }
+
+    // ===== 화면 유틸 =====
+    function toast(message, type = 'success') {
+        const el = document.getElementById('toast');
+        el.textContent = message;
+        el.className = type;
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.className = 'hidden', 2500);
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;');
+    }
+
+    function formatDateTime(value) {
+        return value ? value.replace('T', ' ').slice(0, 16) : '';
+    }
+
+    function formData(form) {
+        return Object.fromEntries(new FormData(form).entries());
+    }
+
+    // 실패하면 서버의 에러 메시지를 토스트로 보여준다.
+    async function run(task, successMessage) {
+        try {
+            await task();
+            if (successMessage) toast(successMessage);
+        } catch (e) {
+            toast(e.message, 'error');
+        }
+    }
+
+    // ===== 로그인 상태 화면 =====
+    function showAuthTab(tab) {
+        document.getElementById('loginForm').classList.toggle('hidden', tab !== 'login');
+        document.getElementById('signupForm').classList.toggle('hidden', tab !== 'signup');
+        document.getElementById('loginTab').classList.toggle('active', tab === 'login');
+        document.getElementById('signupTab').classList.toggle('active', tab === 'signup');
+    }
+
+    async function loadMe() {
+        me = null;
+        if (localStorage.getItem('accessToken')) {
+            try {
+                me = await api('GET', '/members/me');
+            } catch (e) {
+                clearTokens();
+            }
+        }
+        renderAuthState();
+    }
+
+    function renderAuthState() {
+        const loggedIn = me !== null;
+        document.getElementById('authCard').classList.toggle('hidden', loggedIn);
+        document.getElementById('myInfoCard').classList.toggle('hidden', !loggedIn);
+        document.getElementById('createStudyCard').classList.toggle('hidden', !loggedIn);
+
+        const headerUser = document.getElementById('headerUser');
+        if (loggedIn) {
+            headerUser.innerHTML = '<span>' + escapeHtml(me.nickname) + '님</span>'
+                + '<button class="link" onclick="logout()">로그아웃</button>';
+            document.getElementById('myEmail').textContent = me.email;
+            document.getElementById('myNickname').value = me.nickname;
+            document.getElementById('myIntroduction').value = me.introduction ?? '';
+        } else {
+            headerUser.innerHTML = '';
+        }
+    }
+
+    // ===== 인증 =====
+    function signup(event) {
+        event.preventDefault();
+        const form = event.target;
+        run(async () => {
+            await api('POST', '/auth/signup', formData(form));
+            form.reset();
+            showAuthTab('login');
+        }, '회원가입 완료! 로그인해 주세요.');
+    }
+
+    function login(event) {
+        event.preventDefault();
+        const form = event.target;
+        run(async () => {
+            saveTokens(await api('POST', '/auth/login', formData(form)));
+            form.reset();
+            await loadMe();
+            await refreshDetail();
+        }, '로그인되었습니다.');
+    }
+
+    function logout() {
+        run(async () => {
+            try {
+                await api('POST', '/auth/logout');
+            } finally {
+                clearTokens();
+                renderAuthState();
+                await refreshDetail();
+            }
+        }, '로그아웃되었습니다.');
+    }
+
+    // ===== 내 정보 =====
+    function updateNickname(event) {
+        event.preventDefault();
+        run(async () => {
+            me = await api('PATCH', '/members/me/nickname', formData(event.target));
+            renderAuthState();
+            await loadStudies();
+            await refreshDetail();
+        }, '닉네임이 변경되었습니다.');
+    }
+
+    function updateIntroduction(event) {
+        event.preventDefault();
+        run(async () => {
+            me = await api('PATCH', '/members/me/profile', formData(event.target));
+            renderAuthState();
+        }, '자기소개가 저장되었습니다.');
+    }
+
+    // ===== 스터디 =====
+    async function loadStudies() {
+        const studies = await api('GET', '/studies');
+        const container = document.getElementById('studyList');
+
+        if (studies.length === 0) {
+            container.innerHTML = '<p class="empty">아직 개설된 스터디가 없습니다.</p>';
+            return;
+        }
+
+        container.innerHTML = studies.map(study => `
+            <div class="study-item ${study.id === selectedStudyId ? 'selected' : ''}" onclick="selectStudy(${study.id})">
+                <strong>${escapeHtml(study.title)}</strong>
+                <span class="badge ${study.recruiting ? 'open' : 'closed'}">${study.recruiting ? '모집 중' : '마감'}</span>
+                <div class="meta">인원 ${study.currentMembers} / ${study.maxMembers} · 개설 ${formatDateTime(study.createdAt)}</div>
+            </div>
+        `).join('');
+    }
+
+    function createStudy(event) {
+        event.preventDefault();
+        const form = event.target;
+        run(async () => {
+            const data = formData(form);
+            data.maxMembers = Number(data.maxMembers);
+            const study = await api('POST', '/studies', data);
+            form.reset();
+            selectedStudyId = study.id;
+            await loadStudies();
+            await refreshDetail();
+        }, '스터디가 개설되었습니다.');
+    }
+
+    function selectStudy(studyId) {
+        selectedStudyId = studyId;
+        run(async () => {
+            await loadStudies();
+            await refreshDetail();
+        });
+    }
+
+    // 상세: 스터디 정보 + 참여자 + 일정을 함께 불러온다.
+    async function refreshDetail() {
+        const card = document.getElementById('studyDetailCard');
+        if (selectedStudyId === null) {
+            card.classList.add('hidden');
+            return;
+        }
+
+        const [study, members, schedules] = await Promise.all([
+            api('GET', '/studies/' + selectedStudyId),
+            api('GET', '/studies/' + selectedStudyId + '/members'),
+            api('GET', '/studies/' + selectedStudyId + '/schedules')
+        ]);
+
+        card.classList.remove('hidden');
+        document.getElementById('detailTitle').innerHTML = escapeHtml(study.title)
+            + `<span class="badge ${study.recruiting ? 'open' : 'closed'}">${study.recruiting ? '모집 중' : '마감'}</span>`;
+        document.getElementById('detailMeta').textContent =
+            '스터디장 ' + (study.leaderNickname ?? '-') + ' · 인원 ' + study.currentMembers + ' / ' + study.maxMembers;
+        document.getElementById('detailDescription').textContent = study.description;
+
+        // 내 참여 상태에 따라 버튼 표시
+        const myMembership = me ? members.find(member => member.memberId === me.id) : null;
+        const isLeader = myMembership && myMembership.role === 'LEADER';
+        document.getElementById('joinButton').classList.toggle('hidden', !me || !!myMembership);
+        document.getElementById('leaveButton').classList.toggle('hidden', !myMembership || isLeader);
+        document.getElementById('scheduleForm').classList.toggle('hidden', !isLeader);
+
+        document.getElementById('memberList').innerHTML = members.map(member => `
+            <li>
+                ${escapeHtml(member.nickname)}
+                ${member.role === 'LEADER' ? '<span class="badge leader">스터디장</span>' : ''}
+                <span class="meta"> · 가입 ${formatDateTime(member.joinedAt)}</span>
+            </li>
+        `).join('');
+
+        document.getElementById('scheduleList').innerHTML = schedules.length === 0
+            ? '<li class="empty">등록된 일정이 없습니다.</li>'
+            : schedules.map(schedule => `
+                <li>
+                    <strong>${formatDateTime(schedule.startAt)}</strong> ${escapeHtml(schedule.title)}
+                    ${schedule.location ? '<span class="meta"> · ' + escapeHtml(schedule.location) + '</span>' : ''}
+                </li>
+            `).join('');
+    }
+
+    // ===== 참여 =====
+    function joinStudy() {
+        run(async () => {
+            await api('POST', '/studies/' + selectedStudyId + '/members');
+            await loadStudies();
+            await refreshDetail();
+        }, '스터디에 참여했습니다.');
+    }
+
+    function leaveStudy() {
+        if (!confirm('이 스터디에서 탈퇴할까요?')) return;
+        run(async () => {
+            await api('DELETE', '/studies/' + selectedStudyId + '/members/me');
+            await loadStudies();
+            await refreshDetail();
+        }, '스터디에서 탈퇴했습니다.');
+    }
+
+    // ===== 일정 =====
+    function createSchedule(event) {
+        event.preventDefault();
+        const form = event.target;
+        run(async () => {
+            const data = formData(form);
+            data.startAt = data.startAt.length === 16 ? data.startAt + ':00' : data.startAt;
+            if (!data.location) delete data.location;
+            await api('POST', '/studies/' + selectedStudyId + '/schedules', data);
+            form.reset();
+            await refreshDetail();
+        }, '일정이 등록되었습니다.');
+    }
+
+    // ===== 시작 =====
+    run(async () => {
+        await loadMe();
+        await loadStudies();
+    });
+</script>
+</body>
+</html>

@@ -41,6 +41,9 @@ public class SecurityConfig {
                         // 에러 응답 경로가 막히면 실제 에러 대신 401이 나가므로 열어둔다.
                         .requestMatchers("/error").permitAll()
 
+                        // 프론트 페이지(static/index.html)는 누구나 열 수 있다.
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html").permitAll()
+
                         // 가입·로그인·재발급은 로그인 없이 호출
                         .requestMatchers(HttpMethod.POST, "/auth/signup", "/auth/login", "/auth/reissue").permitAll()
 
